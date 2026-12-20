@@ -37,7 +37,8 @@ jobs:
           printf 'manifest:\n  remotes:\n    - name: zmkfirmware\n      url-base: https://github.com/zmkfirmware\n  projects:\n    - name: zmk\n      remote: zmkfirmware\n      revision: v0.3\n      import: app/west.yml\n  self:\n    path: config\n' > ws/config/west.yml
           cd ws && west init -l config && west update --fetch-opt=--filter=tree:0 && west zephyr-export
           sed 's|#include <dt-bindings/zmk/bt.h>|#include <dt-bindings/zmk/bt.h>\n#include "oowolf_lamp.dtsi"|' zmk/app/boards/shields/corne/corne.keymap > config/corne.keymap
-          grep -q oowolf_lamp.dtsi config/corne.keymap
+          sed -i '0,/&bt BT_CLR/s//\&lamp OOWOLF_PAIR/' config/corne.keymap
+          grep -q oowolf_lamp.dtsi config/corne.keymap && grep -q "&lamp OOWOLF_PAIR" config/corne.keymap
       - name: Wrong ZMK revision is refused
         if: matrix.name == 'right'
         run: |

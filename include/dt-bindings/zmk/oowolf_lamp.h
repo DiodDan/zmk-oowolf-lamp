@@ -7,6 +7,3 @@
 #define OOWOLF_REAR 5
 #define OOWOLF_PAIR 6
 #define OOWOLF_UNPAIR 7
-
-#define OOWOLF_PROFILE_A 0
-#define OOWOLF_PROFILE_B 1

@@ -1,5 +1,9 @@
 zephyr_include_directories(include)
 
+if(CONFIG_ZMK_BEHAVIOR_OOWOLF_LAMP)
+  target_sources(app PRIVATE src/behavior_lamp.c)
+endif()
+
 if(CONFIG_ZMK_OOWOLF_LAMP)
   # The lamp shares the BLE radio. Three call sites in ZMK and the Zephyr BLE
   # controller are added at build time by scripts/oowolf_patch.py. Stop early

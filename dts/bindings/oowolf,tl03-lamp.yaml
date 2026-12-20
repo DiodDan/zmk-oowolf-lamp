@@ -23,15 +23,10 @@ child-binding:
     command:
       type: int
       required: true
-      description: One of OOWOLF_* from dt-bindings/zmk/oowolf_lamp.h.
-    profile:
-      type: int
-      default: 0
-      description: OOWOLF_PROFILE_A or OOWOLF_PROFILE_B.
+      description: |
+        OOWOLF_POWER, OOWOLF_BRIGHTER, OOWOLF_DIMMER, OOWOLF_FRONT or OOWOLF_REAR
+        from dt-bindings/zmk/oowolf_lamp.h. Pairing uses the &lamp behavior.
     key-label:
       type: string
       required: true
       description: Legend printed on the physical key, shown on the OLED, e.g. "P".
-    hint:
-      type: string
-      description: Optional text after the key legend on the OLED. Replaces the built-in label.

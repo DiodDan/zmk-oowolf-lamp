@@ -8,19 +8,24 @@
 #include <dt-bindings/zmk/oowolf_lamp.h>
 
 / {
+    /* Lamp mode: tap Raise, press it again and hold, then press a key below. */
     oowolf_lamp {
         compatible = "oowolf,tl03-lamp";
         trigger-key-position = <40>;            /* Raise, middle right thumb key */
 
-        power    { key-position = <10>; command = <OOWOLF_POWER>;    profile = <OOWOLF_PROFILE_A>; key-label = "P"; };
-        bright_a { key-position = <8>;  command = <OOWOLF_BRIGHTER>; profile = <OOWOLF_PROFILE_A>; key-label = "I"; };
-        dim_a    { key-position = <20>; command = <OOWOLF_DIMMER>;   profile = <OOWOLF_PROFILE_A>; key-label = "K"; };
-        bright_b { key-position = <7>;  command = <OOWOLF_BRIGHTER>; profile = <OOWOLF_PROFILE_B>; key-label = "U"; };
-        dim_b    { key-position = <31>; command = <OOWOLF_DIMMER>;   profile = <OOWOLF_PROFILE_B>; key-label = "M"; };
-        front    { key-position = <19>; command = <OOWOLF_FRONT>;    profile = <OOWOLF_PROFILE_A>; key-label = "J"; };
-        rear     { key-position = <21>; command = <OOWOLF_REAR>;     profile = <OOWOLF_PROFILE_A>; key-label = "L"; };
-        /* Transmit only with CONFIG_ZMK_OOWOLF_SERVICE=y */
-        pair_b   { key-position = <9>;  command = <OOWOLF_PAIR>;     profile = <OOWOLF_PROFILE_B>; key-label = "O"; };
-        unpair_b { key-position = <6>;  command = <OOWOLF_UNPAIR>;   profile = <OOWOLF_PROFILE_B>; key-label = "Y"; };
+        power  { key-position = <10>; command = <OOWOLF_POWER>;    key-label = "P"; };
+        bright { key-position = <8>;  command = <OOWOLF_BRIGHTER>; key-label = "I"; };
+        dim    { key-position = <20>; command = <OOWOLF_DIMMER>;   key-label = "K"; };
+        front  { key-position = <19>; command = <OOWOLF_FRONT>;    key-label = "J"; };
+        rear   { key-position = <21>; command = <OOWOLF_REAR>;     key-label = "L"; };
+    };
+
+    /* &lamp OOWOLF_PAIR / &lamp OOWOLF_UNPAIR (or any command) on any key of the keymap.
+     * Pairing needs CONFIG_ZMK_OOWOLF_SERVICE=y on the right half. */
+    behaviors {
+        lamp: lamp {
+            compatible = "oowolf,behavior-lamp";
+            #binding-cells = <1>;
+        };
     };
 };

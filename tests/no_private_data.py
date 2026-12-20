@@ -12,7 +12,9 @@ for name in files:
     if re.search(r'\.(uf2|hex|bin|elf|zip|npz|log|csv|fap)$', name):
         bad.append(f'{name}: binary, capture or log file')
         continue
-    text = (root / name).read_text(errors='ignore')
+    if not (root / name).exists():
+        continue
+    text = (root / name).read_text(errors="ignore")
     # A profile setting with a value must not be committed here.
     for m in re.finditer(r'CONFIG_ZMK_OOWOLF_PROFILE_[AB]="([0-9A-Fa-f]{6})"', text):
         bad.append(f'{name}: profile identity {m.group(0)}')

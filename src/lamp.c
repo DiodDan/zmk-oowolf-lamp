@@ -41,25 +41,18 @@ BUILD_ASSERT((TXP >= 2 && TXP <= 8) || TXP == 0 || TXP == -4 || TXP == -8 || TXP
 #define LAMP_NODE DT_INST(0, oowolf_tl03_lamp)
 #define TRIGGER DT_PROP(LAMP_NODE, trigger_key_position)
 
-#define IS_SERVICE(node)                                                                           \
-    (DT_PROP(node, command) == OOWOLF_PAIR || DT_PROP(node, command) == OOWOLF_UNPAIR)
-
 #define ACTION_ENTRY(node)                                                                         \
     {                                                                                              \
         .position = DT_PROP(node, key_position),                                                   \
         .command = DT_PROP(node, command),                                                         \
-        .profile = DT_PROP(node, profile),                                                         \
-        .enabled = !IS_SERVICE(node) || IS_ENABLED(CONFIG_ZMK_OOWOLF_SERVICE),                     \
         .key = DT_PROP(node, key_label),                                                           \
-        .hint = DT_PROP_OR(node, hint, NULL),                                                      \
     },
 
 #define ACTION_CHECK(node)                                                                         \
     BUILD_ASSERT(DT_PROP(node, command) >= OOWOLF_BRIGHTER &&                                      \
-                     DT_PROP(node, command) <= OOWOLF_UNPAIR,                                      \
-                 "oowolf,tl03-lamp: unknown command");                                             \
-    BUILD_ASSERT(DT_PROP(node, profile) == 0 || DT_PROP(node, profile) == 1,                       \
-                 "oowolf,tl03-lamp: profile must be OOWOLF_PROFILE_A or OOWOLF_PROFILE_B");
+                     DT_PROP(node, command) <= OOWOLF_REAR,                                        \
+                 "oowolf,tl03-lamp: lamp mode takes POWER, BRIGHTER, DIMMER, FRONT, REAR; "        \
+                 "bind pairing with &lamp in the keymap");
 
 DT_FOREACH_CHILD(LAMP_NODE, ACTION_CHECK)
 
@@ -95,8 +88,7 @@ static uint32_t now_us(void) {
 /* --- radio state, shared with the ISR ------------------------------------ */
 
 static tl03_state lamp;
-static tl03_profile profiles[2];
-static int active = -1; /* action index owning `lamp`, -1 none */
+static uint8_t active; /* command owning `lamp`, 0 none */
 static tl03_packet tx_packet;
 
 static int hexval(char c) {
@@ -119,8 +111,8 @@ static bool parse_profile(const char *s, tl03_profile *out) {
 }
 
 /* A stable identity of this chip, unchanged across builds, resets and power loss. */
-static tl03_profile derived_profile(uint8_t salt) {
-    uint32_t h = 2166136261u ^ salt;
+static tl03_profile derived_profile(void) {
+    uint32_t h = 2166136261u;
     for (int w = 0; w < 2; w++) {
         uint32_t v = NRF_FICR->DEVICEID[w];
         for (int b = 0; b < 4; b++) {
@@ -132,49 +124,61 @@ static tl03_profile derived_profile(uint8_t salt) {
     return (tl03_profile){{(uint8_t)h, (uint8_t)(h >> 8), 1}};
 }
 
-static void setup_profiles(void) {
-    const char *cfg[2] = {CONFIG_ZMK_OOWOLF_PROFILE_A, CONFIG_ZMK_OOWOLF_PROFILE_B};
-    for (int p = 0; p < 2; p++) {
-        if (cfg[p][0] && parse_profile(cfg[p], &profiles[p]))
-            continue;
-        if (cfg[p][0])
-            LOG_ERR("CONFIG_ZMK_OOWOLF_PROFILE_%c must be six hex digits, using derived id",
-                    'A' + p);
-        profiles[p] = derived_profile('A' + p);
-    }
-    if (!memcmp(&profiles[0], &profiles[1], sizeof(profiles[0])))
-        profiles[1].id[0] ^= 0x5a;
+static tl03_profile configured_profile(void) {
+    tl03_profile p;
+    const char *cfg = CONFIG_ZMK_OOWOLF_PROFILE;
+    if (cfg[0] && parse_profile(cfg, &p))
+        return p;
+    if (cfg[0])
+        LOG_ERR("CONFIG_ZMK_OOWOLF_PROFILE must be six hex digits, using the chip identity");
+    return derived_profile();
 }
 
 static void lamp_cancel(void) {
     unsigned int key = irq_lock();
     tl03_cancel(&lamp);
-    active = -1;
+    active = 0;
     irq_unlock(key);
 }
 
-static bool lamp_press(int index) {
-    const struct oowolf_action *a = &oowolf_actions[index];
+static bool lamp_press(uint8_t command) {
     uint32_t now = now_us();
     unsigned int key = irq_lock();
-    if (memcmp(&lamp.profile, &profiles[a->profile], sizeof(lamp.profile))) {
-        /* One shared counter as in v9; switch profile only between commands. */
-        tl03_cancel(&lamp);
-        lamp.profile = profiles[a->profile];
-        lamp.prev = 0;
-    }
-    bool ok = tl03_press(&lamp, (tl03_cmd)a->command, now);
+    bool ok = tl03_press(&lamp, (tl03_cmd)command, now);
     if (ok)
-        active = index;
+        active = command;
     irq_unlock(key);
     return ok;
 }
 
-static void lamp_release(int index) {
+/* Hold commands finish their last group; pairing and unpairing stop at once. */
+static void lamp_release(uint8_t command) {
     unsigned int key = irq_lock();
-    if (index == active)
-        tl03_release(&lamp, (tl03_cmd)oowolf_actions[index].command, now_us());
+    if (command && command == active)
+        tl03_release(&lamp, (tl03_cmd)command, now_us());
     irq_unlock(key);
+}
+
+/* &lamp behavior, run on this half for a key of either half. */
+int zmk_oowolf_lamp_command(uint8_t command, bool pressed) {
+    if (command < OOWOLF_BRIGHTER || command > OOWOLF_UNPAIR)
+        return -EINVAL;
+    bool service = command == OOWOLF_PAIR || command == OOWOLF_UNPAIR;
+    if (service && !IS_ENABLED(CONFIG_ZMK_OOWOLF_SERVICE)) {
+        LOG_WRN("pairing disabled, set CONFIG_ZMK_OOWOLF_SERVICE=y");
+        return -EPERM;
+    }
+    bool ok = false;
+    if (pressed)
+        ok = lamp_press(command);
+    else
+        lamp_release(command);
+#if IS_ENABLED(CONFIG_ZMK_OOWOLF_HINTS)
+    oowolf_hints_command(command, pressed, ok);
+#else
+    ARG_UNUSED(ok);
+#endif
+    return 0;
 }
 
 /* Radio ISR, BLE event finished, radio stopped, HFCLK still on. */
@@ -197,18 +201,18 @@ static struct oowolf_gesture g = {
 };
 
 static void apply(const struct oowolf_gesture_out *o) {
-    if (o->exit && active >= 0)
-        lamp_release(active); /* finish the last group, or cancel a service command */
+    if (o->exit && active != OOWOLF_PAIR && active != OOWOLF_UNPAIR)
+        lamp_release(active); /* finish the last group; pairing follows its own key */
     if (o->release >= 0)
-        lamp_release(o->release);
-    bool ok = o->press >= 0 && lamp_press(o->press);
+        lamp_release(oowolf_actions[o->release].command);
+    bool ok = o->press >= 0 && lamp_press(oowolf_actions[o->press].command);
 #if IS_ENABLED(CONFIG_ZMK_OOWOLF_HINTS)
     if (o->enter)
         oowolf_hints_mode(true);
     if (o->press >= 0)
-        oowolf_hints_action(o->press, true, ok);
+        oowolf_hints_command(oowolf_actions[o->press].command, true, ok);
     if (o->release >= 0)
-        oowolf_hints_action(o->release, false, false);
+        oowolf_hints_command(oowolf_actions[o->release].command, false, false);
     if (o->exit)
         oowolf_hints_mode(false);
 #else
@@ -222,7 +226,7 @@ bool zmk_oowolf_lamp_key(uint32_t position, bool pressed, int64_t timestamp) {
     int index = action_index(position);
     struct oowolf_gesture_out o;
     bool consume = oowolf_gesture_key(&g, index, pressed, timestamp,
-                                      index >= 0 && oowolf_actions[index].enabled, &o);
+                                      index >= 0, &o);
     apply(&o);
     return consume;
 }
@@ -249,8 +253,7 @@ ZMK_SUBSCRIPTION(oowolf_lamp, zmk_activity_state_changed);
 ZMK_SUBSCRIPTION(oowolf_lamp, zmk_split_peripheral_status_changed);
 
 static int oowolf_lamp_init(void) {
-    setup_profiles();
-    tl03_init(&lamp, profiles[0], CONFIG_ZMK_OOWOLF_COUNTER_SEED);
+    tl03_init(&lamp, configured_profile(), CONFIG_ZMK_OOWOLF_COUNTER_SEED);
     LOG_INF("lamp ready, %d actions, trigger %d", oowolf_action_count, TRIGGER);
     return 0;
 }

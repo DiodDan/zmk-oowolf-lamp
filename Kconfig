@@ -28,25 +28,20 @@ config ZMK_OOWOLF_TX_DBM
       The tested v9 firmware used +8. Bluetooth power is not changed.
 
 config ZMK_OOWOLF_SERVICE
-    bool "Allow pairing and unpairing commands"
+    bool "Allow &lamp OOWOLF_PAIR and &lamp OOWOLF_UNPAIR"
     help
-      PAIR and UNPAIR actions transmit only when this is enabled. After 0.3 s
+      Pairing and unpairing transmit only when this is enabled. After 0.3 s
       of holding, both may toggle the lamp power or rear light even outside
       the lamp's pairing window.
 
-config ZMK_OOWOLF_PROFILE_A
-    string "Profile A identity, six hex digits in decoded packet order"
+config ZMK_OOWOLF_PROFILE
+    string "Lamp remote identity, six hex digits in decoded packet order"
     default ""
     help
-      Empty: derive a stable identity from this chip's factory device ID.
-      Set it to keep using a remote that is already paired with the lamp.
+      Empty: derive a stable identity from this chip's factory device ID
+      and pair it once with &lamp OOWOLF_PAIR.
+      Set it to act as a remote that is already paired with the lamp.
       Keep the value in a private config, never in a public repository.
-
-config ZMK_OOWOLF_PROFILE_B
-    string "Profile B identity, six hex digits in decoded packet order"
-    default ""
-    help
-      Empty: derive a second stable identity from the factory device ID.
 
 config ZMK_OOWOLF_COUNTER_SEED
     int "Initial event counter after reset (decoded value)"
@@ -61,4 +56,26 @@ config ZMK_OOWOLF_HINTS
     default y
     select LV_USE_CANVAS
 
+choice ZMK_OOWOLF_HINTS_ROTATION
+    prompt "Rotation of the vertical guide on a landscape display"
+    depends on ZMK_OOWOLF_HINTS
+    default ZMK_OOWOLF_HINTS_ROTATE_90
+
+config ZMK_OOWOLF_HINTS_ROTATE_90
+    bool "Top of the guide at the left edge of the display"
+
+config ZMK_OOWOLF_HINTS_ROTATE_270
+    bool "Top of the guide at the right edge of the display"
+
+endchoice
+
 endif
+
+DT_COMPAT_OOWOLF_BEHAVIOR_LAMP := oowolf,behavior-lamp
+
+config ZMK_BEHAVIOR_OOWOLF_LAMP
+    bool
+    default $(dt_compat_enabled,$(DT_COMPAT_OOWOLF_BEHAVIOR_LAMP))
+    help
+      The &lamp behavior. Built on both halves: the central forwards it to the
+      peripheral, which transmits when CONFIG_ZMK_OOWOLF_LAMP is enabled there.

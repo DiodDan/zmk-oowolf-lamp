@@ -1,0 +1,10 @@
+description: |
+  &lamp <command>: send one lamp command while the key is held, from any key of
+  either half. Mainly for OOWOLF_PAIR and OOWOLF_UNPAIR, which are not part of
+  lamp mode. Define it once:
+    behaviors { lamp: lamp { compatible = "oowolf,behavior-lamp"; #binding-cells = <1>; }; };
+  The node name must stay short (at most 8 characters) to cross the split link.
+
+compatible: "oowolf,behavior-lamp"
+
+include: one_param.yaml
