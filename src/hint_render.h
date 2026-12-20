@@ -12,6 +12,7 @@ struct oowolf_view {
     bool accepted;    /* the press started a transmission */
     uint32_t held_ms; /* press to release, or to now while pressed */
     uint32_t since_release_ms;
+    uint32_t mode_ms; /* since lamp mode was entered or left */
 };
 
 /* Pairing timeline of the v9 sequence, ms from the key press. */
@@ -20,6 +21,11 @@ struct oowolf_view {
 #define OOWOLF_UNPAIR_SPECIAL_MS 8270
 #define OOWOLF_UNPAIR_END_MS 13000
 #define OOWOLF_RESULT_MS 4000
+/* Smooth brightness runs for about 8 s per hold; the J/L toggle comes after 1-2 s. */
+#define OOWOLF_HOLD_ANIM_MS 8000
+#define OOWOLF_LIGHT_TOGGLE_MS 2000
+/* Screen changes cross-fade through an ordered dither for this long. */
+#define OOWOLF_FADE_MS 200
 
 /* The guide is drawn upright on a 32x128 portrait canvas. On a landscape
  * display it is turned by `rotation` (90: top at the left edge, 270: top at

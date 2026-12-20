@@ -21,8 +21,8 @@ static struct k_spinlock lock;
 static struct {
     bool mode, pressed, accepted;
     uint8_t command;
-    int64_t pressed_at, released_at;
-} st;
+    int64_t pressed_at, released_at, mode_at;
+} st = {.mode_at = -1000000};
 
 #if IS_ENABLED(CONFIG_ZMK_OOWOLF_HINTS_ROTATE_270)
 #define ROTATION 270
@@ -46,6 +46,7 @@ static struct oowolf_view snapshot(void) {
     v.command = st.command;
     v.pressed = st.pressed;
     v.accepted = st.accepted;
+    v.mode_ms = (uint32_t)MIN(now - st.mode_at, 1000000);
     if (st.command) {
         int64_t until = st.pressed ? now : st.released_at;
         v.held_ms = (uint32_t)MAX(0, until - st.pressed_at);
@@ -105,7 +106,10 @@ static void kick(void) {
 }
 
 void oowolf_hints_mode(bool on) {
+    int64_t now = k_uptime_get();
     k_spinlock_key_t key = k_spin_lock(&lock);
+    if (st.mode != on)
+        st.mode_at = now;
     st.mode = on;
     k_spin_unlock(&lock, key);
     kick();

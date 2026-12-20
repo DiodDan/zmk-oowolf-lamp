@@ -24,8 +24,9 @@ child-binding:
       type: int
       required: true
       description: |
-        OOWOLF_POWER, OOWOLF_BRIGHTER, OOWOLF_DIMMER, OOWOLF_FRONT or OOWOLF_REAR
-        from dt-bindings/zmk/oowolf_lamp.h. Pairing uses the &lamp behavior.
+        OOWOLF_POWER, OOWOLF_BRIGHTER, OOWOLF_DIMMER, OOWOLF_FRONT, OOWOLF_REAR,
+        OOWOLF_PAIR or OOWOLF_UNPAIR from dt-bindings/zmk/oowolf_lamp.h.
+        PAIR and UNPAIR need CONFIG_ZMK_OOWOLF_SERVICE=y.
     key-label:
       type: string
       required: true

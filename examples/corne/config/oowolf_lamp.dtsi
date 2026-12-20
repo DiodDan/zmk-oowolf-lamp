@@ -18,10 +18,12 @@
         dim    { key-position = <20>; command = <OOWOLF_DIMMER>;   key-label = "K"; };
         front  { key-position = <19>; command = <OOWOLF_FRONT>;    key-label = "J"; };
         rear   { key-position = <21>; command = <OOWOLF_REAR>;     key-label = "L"; };
+        /* Hold to pair or unpair; needs CONFIG_ZMK_OOWOLF_SERVICE=y. */
+        pair   { key-position = <9>;  command = <OOWOLF_PAIR>;     key-label = "O"; };
+        unpair { key-position = <6>;  command = <OOWOLF_UNPAIR>;   key-label = "Y"; };
     };
 
-    /* &lamp OOWOLF_PAIR / &lamp OOWOLF_UNPAIR (or any command) on any key of the keymap.
-     * Pairing needs CONFIG_ZMK_OOWOLF_SERVICE=y on the right half. */
+    /* Optional: &lamp OOWOLF_POWER (or any command) on a key of the keymap. */
     behaviors {
         lamp: lamp {
             compatible = "oowolf,behavior-lamp";

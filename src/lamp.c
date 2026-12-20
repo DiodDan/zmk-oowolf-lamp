@@ -50,9 +50,12 @@ BUILD_ASSERT((TXP >= 2 && TXP <= 8) || TXP == 0 || TXP == -4 || TXP == -8 || TXP
 
 #define ACTION_CHECK(node)                                                                         \
     BUILD_ASSERT(DT_PROP(node, command) >= OOWOLF_BRIGHTER &&                                      \
-                     DT_PROP(node, command) <= OOWOLF_REAR,                                        \
-                 "oowolf,tl03-lamp: lamp mode takes POWER, BRIGHTER, DIMMER, FRONT, REAR; "        \
-                 "bind pairing with &lamp in the keymap");
+                     DT_PROP(node, command) <= OOWOLF_UNPAIR,                                      \
+                 "oowolf,tl03-lamp: command must be one of OOWOLF_*");                              \
+    BUILD_ASSERT(IS_ENABLED(CONFIG_ZMK_OOWOLF_SERVICE) ||                                          \
+                     (DT_PROP(node, command) != OOWOLF_PAIR &&                                     \
+                      DT_PROP(node, command) != OOWOLF_UNPAIR),                                    \
+                 "oowolf,tl03-lamp: PAIR/UNPAIR keys need CONFIG_ZMK_OOWOLF_SERVICE=y");
 
 DT_FOREACH_CHILD(LAMP_NODE, ACTION_CHECK)
 
@@ -201,9 +204,12 @@ static struct oowolf_gesture g = {
 };
 
 static void apply(const struct oowolf_gesture_out *o) {
-    if (o->exit && active != OOWOLF_PAIR && active != OOWOLF_UNPAIR)
-        lamp_release(active); /* finish the last group; pairing follows its own key */
-    if (o->release >= 0)
+    /* Leaving lamp mode finishes the last command. For pairing this is the
+     * same as letting go of O/Y: before the special packet it is cancelled. */
+    uint8_t finished = o->exit ? active : 0;
+    if (finished)
+        lamp_release(finished);
+    if (o->release >= 0 && oowolf_actions[o->release].command != finished)
         lamp_release(oowolf_actions[o->release].command);
     bool ok = o->press >= 0 && lamp_press(oowolf_actions[o->press].command);
 #if IS_ENABLED(CONFIG_ZMK_OOWOLF_HINTS)
@@ -211,12 +217,15 @@ static void apply(const struct oowolf_gesture_out *o) {
         oowolf_hints_mode(true);
     if (o->press >= 0)
         oowolf_hints_command(oowolf_actions[o->press].command, true, ok);
-    if (o->release >= 0)
+    if (o->release >= 0 && oowolf_actions[o->release].command != finished)
         oowolf_hints_command(oowolf_actions[o->release].command, false, false);
+    if (finished)
+        oowolf_hints_command(finished, false, false);
     if (o->exit)
         oowolf_hints_mode(false);
 #else
     ARG_UNUSED(ok);
+    ARG_UNUSED(finished);
 #endif
 }
 
