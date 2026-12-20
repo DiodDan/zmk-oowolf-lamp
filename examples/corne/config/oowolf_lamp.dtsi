@@ -1,0 +1,26 @@
+/*
+ * Corne v3, 42 keys, six columns. Lamp keys on the right (peripheral) half.
+ * Include from config/corne.keymap after the other includes:
+ *     #include "oowolf_lamp.dtsi"
+ * Key positions are numbered as in the keymap (0 = top left of the left half).
+ * Change a position or key-label here and the OLED guide follows.
+ */
+#include <dt-bindings/zmk/oowolf_lamp.h>
+
+/ {
+    oowolf_lamp {
+        compatible = "oowolf,tl03-lamp";
+        trigger-key-position = <40>;            /* Raise, middle right thumb key */
+
+        power    { key-position = <10>; command = <OOWOLF_POWER>;    profile = <OOWOLF_PROFILE_A>; key-label = "P"; };
+        bright_a { key-position = <8>;  command = <OOWOLF_BRIGHTER>; profile = <OOWOLF_PROFILE_A>; key-label = "I"; };
+        dim_a    { key-position = <20>; command = <OOWOLF_DIMMER>;   profile = <OOWOLF_PROFILE_A>; key-label = "K"; };
+        bright_b { key-position = <7>;  command = <OOWOLF_BRIGHTER>; profile = <OOWOLF_PROFILE_B>; key-label = "U"; };
+        dim_b    { key-position = <31>; command = <OOWOLF_DIMMER>;   profile = <OOWOLF_PROFILE_B>; key-label = "M"; };
+        front    { key-position = <19>; command = <OOWOLF_FRONT>;    profile = <OOWOLF_PROFILE_A>; key-label = "J"; };
+        rear     { key-position = <21>; command = <OOWOLF_REAR>;     profile = <OOWOLF_PROFILE_A>; key-label = "L"; };
+        /* Transmit only with CONFIG_ZMK_OOWOLF_SERVICE=y */
+        pair_b   { key-position = <9>;  command = <OOWOLF_PAIR>;     profile = <OOWOLF_PROFILE_B>; key-label = "O"; };
+        unpair_b { key-position = <6>;  command = <OOWOLF_UNPAIR>;   profile = <OOWOLF_PROFILE_B>; key-label = "Y"; };
+    };
+};

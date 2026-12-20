@@ -1,0 +1,17 @@
+manifest:
+  defaults:
+    revision: v0.3
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+    - name: oowolf
+      url-base: https://github.com/DiodDan
+  projects:
+    - name: zmk
+      remote: zmkfirmware
+      import: app/west.yml
+    - name: zmk-oowolf-lamp
+      remote: oowolf
+      revision: v0.1.0
+  self:
+    path: config

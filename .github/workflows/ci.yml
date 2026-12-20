@@ -1,0 +1,73 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Library, gesture and OLED renderer
+        run: python3 tests/check.py
+      - name: No private identifiers in the repository
+        run: python3 tests/no_private_data.py
+
+  firmware:
+    runs-on: ubuntu-latest
+    container:
+      image: zmkfirmware/zmk-build-arm:stable
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: right, shield: corne_right, conf: on, expect: ok }
+          - { name: right-no-display, shield: corne_right, conf: on, args: "-DCONFIG_ZMK_DISPLAY=n", expect: ok }
+          - { name: right-module-off, shield: corne_right, conf: off, expect: ok }
+          - { name: left, shield: corne_left, conf: on, expect: ok }
+          - { name: right-without-hooks, shield: corne_right, conf: on, skip_patch: true, expect: fail }
+    name: firmware (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: zmk-oowolf-lamp
+      - name: Workspace with ZMK v0.3
+        run: |
+          mkdir -p ws/config
+          cp zmk-oowolf-lamp/examples/corne/config/oowolf_lamp.dtsi ws/config/
+          if [ "${{ matrix.conf }}" = on ]; then cp zmk-oowolf-lamp/examples/corne/config/corne_right.conf ws/config/; fi
+          printf 'manifest:\n  remotes:\n    - name: zmkfirmware\n      url-base: https://github.com/zmkfirmware\n  projects:\n    - name: zmk\n      remote: zmkfirmware\n      revision: v0.3\n      import: app/west.yml\n  self:\n    path: config\n' > ws/config/west.yml
+          cd ws && west init -l config && west update --fetch-opt=--filter=tree:0 && west zephyr-export
+          sed 's|#include <dt-bindings/zmk/bt.h>|#include <dt-bindings/zmk/bt.h>\n#include "oowolf_lamp.dtsi"|' zmk/app/boards/shields/corne/corne.keymap > config/corne.keymap
+          grep -q oowolf_lamp.dtsi config/corne.keymap
+      - name: Wrong ZMK revision is refused
+        if: matrix.name == 'right'
+        run: |
+          cd ws
+          git -C zmk checkout -q HEAD~1
+          if python3 ../zmk-oowolf-lamp/scripts/oowolf_patch.py --workspace . ; then exit 1; fi
+          git -C zmk checkout -q -
+      - name: Hooks
+        if: ${{ !matrix.skip_patch }}
+        run: |
+          cd ws
+          for i in 1 2; do  # second run must be a no-op
+            python3 ../zmk-oowolf-lamp/scripts/oowolf_patch.py --workspace . --when-enabled --config config --shield "${{ matrix.shield }}" --cmake-args "${{ matrix.args }}"
+          done
+          git -C zmk diff --stat; git -C zephyr diff --stat
+      - name: Build
+        id: build
+        continue-on-error: ${{ matrix.expect == 'fail' }}
+        run: |
+          cd ws
+          west build -s zmk/app -d build -b nice_nano_v2 -- -DSHIELD="${{ matrix.shield }}" -DZMK_CONFIG="$PWD/config" -DZMK_EXTRA_MODULES="$GITHUB_WORKSPACE/zmk-oowolf-lamp" ${{ matrix.args }}
+      - name: Expected outcome
+        run: |
+          test "${{ steps.build.outcome }}" = "$([ '${{ matrix.expect }}' = ok ] && echo success || echo failure)"
+          if [ "${{ matrix.expect }}" = ok ]; then
+            grep -E '^CONFIG_ZMK_OOWOLF_LAMP=y' ws/build/zephyr/.config && echo "lamp enabled" || echo "lamp disabled"
+            mkdir -p out && cp ws/build/zephyr/zmk.uf2 "out/${{ matrix.name }}.uf2"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: matrix.expect == 'ok'
+        with:
+          name: example-${{ matrix.name }}
+          path: out/

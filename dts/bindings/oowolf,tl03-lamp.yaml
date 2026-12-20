@@ -1,0 +1,37 @@
+description: |
+  OOWOLF TL03 / TL03R lamp control from the split peripheral half.
+  One node per keyboard. Each child binds one physical key to one lamp command.
+  The same table drives the key interception and the OLED hint screen.
+
+compatible: "oowolf,tl03-lamp"
+
+properties:
+  trigger-key-position:
+    type: int
+    required: true
+    description: |
+      Key position (as in the keymap) of the key that opens lamp mode with a
+      tap and a second press that is held. The key keeps its normal binding.
+
+child-binding:
+  description: One lamp action.
+  properties:
+    key-position:
+      type: int
+      required: true
+      description: Key position on this half, numbered as in the keymap.
+    command:
+      type: int
+      required: true
+      description: One of OOWOLF_* from dt-bindings/zmk/oowolf_lamp.h.
+    profile:
+      type: int
+      default: 0
+      description: OOWOLF_PROFILE_A or OOWOLF_PROFILE_B.
+    key-label:
+      type: string
+      required: true
+      description: Legend printed on the physical key, shown on the OLED, e.g. "P".
+    hint:
+      type: string
+      description: Optional text after the key legend on the OLED. Replaces the built-in label.

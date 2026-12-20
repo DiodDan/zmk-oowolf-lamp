@@ -1,0 +1,64 @@
+DT_COMPAT_OOWOLF_TL03_LAMP := oowolf,tl03-lamp
+
+menuconfig ZMK_OOWOLF_LAMP
+    bool "OOWOLF TL03 lamp control"
+    depends on SOC_NRF52840 && BT_LL_SW_SPLIT && ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
+    depends on $(dt_compat_enabled,$(DT_COMPAT_OOWOLF_TL03_LAMP))
+    help
+      Control an OOWOLF TL03 / TL03R lamp from the peripheral half of a split
+      ZMK keyboard. Needs the build-time hooks applied by
+      scripts/oowolf_patch.py and an oowolf,tl03-lamp devicetree node.
+
+if ZMK_OOWOLF_LAMP
+
+config ZMK_OOWOLF_TAP_MS
+    int "Longest first tap of the trigger key, ms"
+    default 230
+
+config ZMK_OOWOLF_DOUBLE_MS
+    int "Longest gap between the first release and the second press, ms"
+    default 330
+
+config ZMK_OOWOLF_TX_DBM
+    int "Transmit power for lamp packets, dBm"
+    default 8
+    range -40 8
+    help
+      Allowed: 8, 7, 6, 5, 4, 3, 2, 0, -4, -8, -12, -16, -20, -40.
+      The tested v9 firmware used +8. Bluetooth power is not changed.
+
+config ZMK_OOWOLF_SERVICE
+    bool "Allow pairing and unpairing commands"
+    help
+      PAIR and UNPAIR actions transmit only when this is enabled. After 0.3 s
+      of holding, both may toggle the lamp power or rear light even outside
+      the lamp's pairing window.
+
+config ZMK_OOWOLF_PROFILE_A
+    string "Profile A identity, six hex digits in decoded packet order"
+    default ""
+    help
+      Empty: derive a stable identity from this chip's factory device ID.
+      Set it to keep using a remote that is already paired with the lamp.
+      Keep the value in a private config, never in a public repository.
+
+config ZMK_OOWOLF_PROFILE_B
+    string "Profile B identity, six hex digits in decoded packet order"
+    default ""
+    help
+      Empty: derive a second stable identity from the factory device ID.
+
+config ZMK_OOWOLF_COUNTER_SEED
+    int "Initial event counter after reset (decoded value)"
+    default 215
+    range 0 255
+    help
+      215 reproduces the v9 firmware, whose wire counter started at 87.
+
+config ZMK_OOWOLF_HINTS
+    bool "Show the lamp key guide on the OLED while lamp mode is held"
+    depends on ZMK_DISPLAY
+    default y
+    select LV_USE_CANVAS
+
+endif
