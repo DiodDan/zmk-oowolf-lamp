@@ -29,7 +29,7 @@
      projects:
        - name: zmk-oowolf-lamp
          remote: oowolf
-         revision: v0.1.0
+         revision: v0.1.1
    ```
 
    ZMK должен оставаться на `revision: v0.3`.
@@ -59,7 +59,7 @@
    on: [push, pull_request, workflow_dispatch]
    jobs:
      build:
-       uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.1.0
+       uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.1.1
    ```
 
    Это копия стандартного workflow ZMK v0.3 с одним дополнительным шагом, который добавляет три точки вызова (см. «Как это работает»). Входы `build_matrix_path`, `config_path`, `archive_name` те же.

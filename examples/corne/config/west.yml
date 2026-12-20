@@ -12,6 +12,6 @@ manifest:
       import: app/west.yml
     - name: zmk-oowolf-lamp
       remote: oowolf
-      revision: v0.1.0
+      revision: v0.1.1
   self:
     path: config

@@ -50,7 +50,7 @@ jobs:
         run: |
           cd ws
           for i in 1 2; do  # second run must be a no-op
-            python3 ../zmk-oowolf-lamp/scripts/oowolf_patch.py --workspace . --when-enabled --config config --shield "${{ matrix.shield }}" --cmake-args "${{ matrix.args }}"
+            python3 ../zmk-oowolf-lamp/scripts/oowolf_patch.py --workspace . --when-enabled --config config --shield "${{ matrix.shield }}" --cmake-args="${{ matrix.args }}"
           done
           git -C zmk diff --stat; git -C zephyr diff --stat
       - name: Build
