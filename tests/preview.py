@@ -3,7 +3,11 @@ and (when ffmpeg is installed) animated GIFs of the timelines."""
 import shutil, subprocess as sp, sys, tempfile, zlib, struct
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-out = Path(sys.argv[1] if len(sys.argv) > 1 else root / 'docs/oled')
+# python3 tests/preview.py [OUT]   all stills, montage and GIFs into OUT (default build/oled)
+# python3 tests/preview.py --docs  only the images the README shows, into docs/oled
+docs = '--docs' in sys.argv
+args = [a for a in sys.argv[1:] if a != '--docs']
+out = root / 'docs/oled' if docs else Path(args[0] if args else root / 'build/oled')
 out.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory() as t:
     exe = t + '/preview'
@@ -35,7 +39,10 @@ while i < len(lines):
     frames[name] = lines[i + 1:i + 1 + h]; i += 1 + h
 stills = {n: r for n, r in frames.items() if not n.startswith('seq-')}
 for name, rows in stills.items():
-    write(out / f'{name}.png', scaled(rows, 1, False))
+    if docs and name != 'guide':
+        continue
+    if not docs:
+        write(out / f'{name}.png', scaled(rows, 1, False))
     write(out / f'{name}@6x.png', scaled(rows, 6, True))
 def montage(names, path, k=4, gap=12):
     cols = [scaled(frames[n], k, False) for n in names]

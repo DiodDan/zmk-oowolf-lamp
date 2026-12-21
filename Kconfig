@@ -28,7 +28,7 @@ config ZMK_OOWOLF_TX_DBM
       The tested v9 firmware used +8. Bluetooth power is not changed.
 
 config ZMK_OOWOLF_SERVICE
-    bool "Allow &lamp OOWOLF_PAIR and &lamp OOWOLF_UNPAIR"
+    bool "Allow the pairing and unpairing keys (OOWOLF_PAIR, OOWOLF_UNPAIR)"
     help
       Pairing and unpairing transmit only when this is enabled. After 0.3 s
       of holding, both may toggle the lamp power or rear light even outside
