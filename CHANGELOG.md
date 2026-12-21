@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.3.2
+- MIT license.
+
 ## v0.3.1
 - README rewritten (English and Russian), protocol notes in `docs/protocol.md`.
 - Example config: build matrix added, versions bumped.

@@ -4,4 +4,4 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
     # ZMK's v0.3 user build plus one step that adds the lamp hooks.
-    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.1
+    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.2

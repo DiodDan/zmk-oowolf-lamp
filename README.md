@@ -3,6 +3,7 @@
 [![CI](https://github.com/DiodDan/zmk-oowolf-lamp/actions/workflows/ci.yml/badge.svg)](https://github.com/DiodDan/zmk-oowolf-lamp/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/tag/DiodDan/zmk-oowolf-lamp?label=release)](https://github.com/DiodDan/zmk-oowolf-lamp/tags)
 ![ZMK v0.3](https://img.shields.io/badge/ZMK-v0.3-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Control an OOWOLF TL03 / TL03R monitor light bar from a ZMK keyboard: no remote, no computer, no extra hardware.**
 
@@ -64,7 +65,7 @@ manifest:
       import: app/west.yml
     - name: zmk-oowolf-lamp
       remote: oowolf
-      revision: v0.3.1
+      revision: v0.3.2
   self:
     path: config
 ```
@@ -92,7 +93,7 @@ name: Build ZMK firmware
 on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
-    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.1
+    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.2
 ```
 
 It is ZMK's own v0.3 workflow with one extra step that adds three hooks to ZMK before compiling (see [How it works](#how-it-works)). It takes the same inputs (`build_matrix_path`, `config_path`, `archive_name`).
@@ -217,4 +218,4 @@ CI runs the host tests and builds the example for the right half, the left half,
 
 ## License
 
-Not chosen yet. Until a license is added, all rights are reserved by the author.
+[MIT](LICENSE). OOWOLF is a trademark of its owner and is used here only to name the compatible lamp.

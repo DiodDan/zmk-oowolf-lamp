@@ -47,7 +47,7 @@ manifest:
       import: app/west.yml
     - name: zmk-oowolf-lamp
       remote: oowolf
-      revision: v0.3.1
+      revision: v0.3.2
   self:
     path: config
 ```
@@ -75,7 +75,7 @@ name: Build ZMK firmware
 on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
-    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.1
+    uses: DiodDan/zmk-oowolf-lamp/.github/workflows/build-user-config.yml@v0.3.2
 ```
 
 Это стандартный workflow ZMK v0.3 с одним дополнительным шагом. Перед компиляцией он добавляет в ZMK три точки вызова (см. [Как это работает](#как-это-работает)). Входы те же: `build_matrix_path`, `config_path`, `archive_name`.
@@ -205,4 +205,4 @@ CI запускает тесты и собирает пример: правую 
 
 ## Лицензия
 
-Пока не выбрана. До её появления все права принадлежат автору.
+[MIT](LICENSE). OOWOLF — товарный знак своего владельца, здесь он только называет совместимую лампу.
